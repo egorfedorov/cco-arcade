@@ -223,6 +223,51 @@ function spawnParticles(n) {
   }
 }
 
+// ── Fun layer: Godzilla, UFO, tooltips, confetti ────────────────────────────
+let bRects = [];                       // building hitboxes, rebuilt each frame
+let zilla = { x: -80, dir: 1, fled: false, stomp: 0 };
+let ufo = null, nextUfoAt = performance.now() + 15_000;
+const tip = document.createElement('div');
+tip.style.cssText = 'position:absolute;pointer-events:none;display:none;z-index:6;' +
+  'background:#1a1f3d;border:1px solid var(--line);border-radius:8px;padding:6px 10px;' +
+  'font-size:12px;color:var(--ink);box-shadow:0 4px 16px #0008;white-space:nowrap;';
+$('citywrap').appendChild(tip);
+
+cv.addEventListener('mousemove', e => {
+  const r = cv.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const hit = bRects.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+  if (hit) {
+    const when = new Date(hit.s.startedAt).toLocaleDateString();
+    tip.innerHTML = '🏢 <b>' + esc(hit.s.project || 'session') + '</b> · ' +
+      fmt(hit.s.tokens) + ' tokens · ' + hit.s.events + ' calls · ' + when +
+      (hit.broken ? ' · 💥 wrecked by Godzilla' : '');
+    tip.style.display = 'block';
+    tip.style.left = Math.min(mx + 14, r.width - 260) + 'px';
+    tip.style.top = (my - 34) + 'px';
+  } else tip.style.display = 'none';
+});
+
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const H = cv.height / devicePixelRatio;
+  // Scare Godzilla away with a click.
+  if (!zilla.fled && state && state.damage &&
+      Math.abs(mx - zilla.x) < 36 && my > H - 100) {
+    zilla.fled = true;
+    toast('🦖 Godzilla fled! Rebuild the city — just give Claude a task.');
+    return;
+  }
+  const hit = bRects.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+  if (hit) { // confetti
+    for (let i = 0; i < 24; i++) particles.push({
+      x: mx, y: my, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5,
+      life: 1, hue: Math.floor(Math.random() * 360),
+    });
+  }
+});
+
 function draw(t) {
   const W = cv.width / devicePixelRatio, H = cv.height / devicePixelRatio;
   ctx.clearRect(0, 0, W, H);
@@ -240,6 +285,8 @@ function draw(t) {
   const sessions = state ? Object.entries(state.sessions)
     .sort((a, b) => a[1].startedAt - b[1].startedAt) : [];
   const ground = H - 26;
+  const broken = new Set(state && state.damage ? state.damage.brokenIds : []);
+  bRects = [];
 
   if (sessions.length) {
     const bw = Math.min(72, Math.max(26, (W - 60) / sessions.length - 8));
@@ -247,32 +294,67 @@ function draw(t) {
     const newestId = sessions.reduce((m, s) => s[1].lastTs > m[1].lastTs ? s : m, sessions[0])[0];
 
     for (const [id, s] of sessions) {
-      const hgt = Math.min(ground - 60, 24 + Math.log2(1 + s.tokens / 1000) * 26);
+      const fullH = Math.min(ground - 70, 24 + Math.log2(1 + s.tokens / 1000) * 26);
+      const isBroken = broken.has(id);
+      const hgt = isBroken ? fullH * 0.55 : fullH;   // Godzilla took the top off
       const hue = hueOf(s.project);
-      const isLive = liveActive && id === newestId;
+      const isLive = liveActive && id === newestId && !isBroken;
       const glow = isLive ? 0.55 + 0.35 * Math.sin(t / 300) + pulse * 0.4 : 0.18;
+      const sat = isBroken ? 8 : 34;
 
       ctx.save();
-      ctx.shadowColor = 'hsla(' + hue + ',90%,65%,' + glow + ')';
+      ctx.shadowColor = 'hsla(' + hue + ',90%,65%,' + (isBroken ? 0.05 : glow) + ')';
       ctx.shadowBlur = isLive ? 26 : 10;
-      ctx.fillStyle = 'hsl(' + hue + ',34%,' + (isLive ? 26 : 18) + '%)';
+      ctx.fillStyle = 'hsl(' + hue + ',' + sat + '%,' + (isLive ? 26 : isBroken ? 12 : 18) + '%)';
       ctx.beginPath();
-      ctx.roundRect(x, ground - hgt, bw, hgt, [5, 5, 0, 0]);
+      if (isBroken) {
+        // jagged ruined top
+        ctx.moveTo(x, ground);
+        ctx.lineTo(x, ground - hgt * 0.8);
+        ctx.lineTo(x + bw * 0.25, ground - hgt);
+        ctx.lineTo(x + bw * 0.5, ground - hgt * 0.7);
+        ctx.lineTo(x + bw * 0.75, ground - hgt * 0.95);
+        ctx.lineTo(x + bw, ground - hgt * 0.6);
+        ctx.lineTo(x + bw, ground);
+      } else {
+        ctx.roundRect(x, ground - hgt, bw, hgt, [5, 5, 0, 0]);
+      }
       ctx.fill();
       ctx.restore();
 
-      // windows: lit count ~ events
-      const cols = Math.max(2, Math.floor(bw / 12)), rows = Math.max(2, Math.floor(hgt / 14));
-      const lit = Math.min(cols * rows, Math.ceil(s.events / 4));
-      for (let i = 0; i < cols * rows; i++) {
-        const wx = x + 5 + (i % cols) * ((bw - 10) / cols);
-        const wy = ground - hgt + 6 + Math.floor(i / cols) * ((hgt - 12) / rows);
-        const on = i < lit;
-        ctx.fillStyle = on
-          ? 'hsla(' + hue + ',95%,72%,' + (isLive ? 0.85 + 0.15 * Math.sin(t / 200 + i) : 0.65) + ')'
-          : 'rgba(255,255,255,0.05)';
-        ctx.fillRect(wx, wy, 5, 6);
+      if (isBroken) {
+        // smoke over the ruins
+        if (Math.random() < 0.15) particles.push({
+          x: x + bw * (0.2 + Math.random() * 0.6), y: ground - hgt,
+          vx: (Math.random() - 0.5) * 0.3, vy: -(0.3 + Math.random() * 0.4),
+          life: 0.7, hue: 0, gray: true,
+        });
+      } else {
+        // rooftop extras by building tier
+        if (s.tokens >= 50_000) { // antenna
+          ctx.strokeStyle = 'hsla(' + hue + ',60%,70%,0.8)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + bw / 2, ground - hgt);
+          ctx.lineTo(x + bw / 2, ground - hgt - 16); ctx.stroke();
+          if (s.tokens >= 200_000) { // blinking beacon on mega-towers
+            ctx.fillStyle = 'rgba(255,80,120,' + (0.4 + 0.6 * Math.abs(Math.sin(t / 400))) + ')';
+            ctx.beginPath(); ctx.arc(x + bw / 2, ground - hgt - 18, 3, 0, 7); ctx.fill();
+          }
+        }
+        // windows: lit count ~ events
+        const cols = Math.max(2, Math.floor(bw / 12)), rows = Math.max(2, Math.floor(hgt / 14));
+        const lit = Math.min(cols * rows, Math.ceil(s.events / 4));
+        for (let i = 0; i < cols * rows; i++) {
+          const wx = x + 5 + (i % cols) * ((bw - 10) / cols);
+          const wy = ground - hgt + 6 + Math.floor(i / cols) * ((hgt - 12) / rows);
+          const on = i < lit;
+          ctx.fillStyle = on
+            ? 'hsla(' + hue + ',95%,72%,' + (isLive ? 0.85 + 0.15 * Math.sin(t / 200 + i) : 0.65) + ')'
+            : 'rgba(255,255,255,0.05)';
+          ctx.fillRect(wx, wy, 5, 6);
+        }
       }
+
+      bRects.push({ x, y: ground - hgt, w: bw, h: hgt, id, s, broken: isBroken });
       x += bw + 8;
     }
   } else {
@@ -285,12 +367,50 @@ function draw(t) {
   ctx.fillStyle = '#1a2040'; ctx.fillRect(0, ground, W, H - ground);
   ctx.fillStyle = '#29d9c233'; ctx.fillRect(0, ground, W, 2);
 
-  // particles
+  // ── Godzilla: shows up when the city is damaged (2+ idle days) ──
+  if (state && state.damage && !zilla.fled) {
+    zilla.x += zilla.dir * 0.7;
+    if (zilla.x > W - 60) zilla.dir = -1;
+    if (zilla.x < 60) zilla.dir = 1;
+    const bob = Math.abs(Math.sin(t / 250)) * 6;
+    ctx.save();
+    ctx.font = '44px serif'; ctx.textAlign = 'center';
+    if (zilla.dir < 0) { ctx.translate(zilla.x, 0); ctx.scale(-1, 1); ctx.translate(-zilla.x, 0); }
+    ctx.fillText('🦖', zilla.x, ground - 4 - bob);
+    ctx.restore();
+    if (bob < 0.5 && Math.random() < 0.3) { // stomp dust
+      for (let i = 0; i < 3; i++) particles.push({
+        x: zilla.x + (Math.random() - 0.5) * 30, y: ground - 4,
+        vx: (Math.random() - 0.5) * 1.2, vy: -Math.random() * 0.5,
+        life: 0.5, hue: 0, gray: true,
+      });
+    }
+    ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff5c87';
+    ctx.fillText(state.damage.idleDays + ' days without coding — Godzilla is wrecking the city! (click it)', W / 2, 24);
+  }
+
+  // ── Ambient UFO ──
+  if (!ufo && t > nextUfoAt) {
+    ufo = { x: -30, y: 30 + Math.random() * H * 0.2 };
+    nextUfoAt = t + 20_000 + Math.random() * 25_000;
+  }
+  if (ufo) {
+    ufo.x += 1.4;
+    ctx.font = '22px serif'; ctx.textAlign = 'center';
+    ctx.fillText('🛸', ufo.x, ufo.y + Math.sin(t / 350) * 4);
+    if (ufo.x > W + 30) ufo = null;
+  }
+
+  // particles (colored sparks + gray smoke)
   particles = particles.filter(p => p.life > 0);
   for (const p of particles) {
     p.x += p.vx; p.y += p.vy; p.life -= 0.012;
-    ctx.fillStyle = 'hsla(' + p.hue + ',90%,70%,' + p.life + ')';
-    ctx.fillRect(p.x, p.y, 3, 3);
+    ctx.fillStyle = p.gray
+      ? 'rgba(160,160,170,' + p.life * 0.5 + ')'
+      : 'hsla(' + p.hue + ',90%,70%,' + p.life + ')';
+    const sz = p.gray ? 4 : 3;
+    ctx.fillRect(p.x, p.y, sz, sz);
   }
   pulse = Math.max(0, pulse - 0.03);
 

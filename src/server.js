@@ -17,7 +17,7 @@ import { fileURLToPath } from 'url';
 import { execFile } from 'child_process';
 import { platform } from 'os';
 import { EVENTS_DIR, STATE_FILE, ensureDirs, loadJSON, loadConfig, isMainModule } from './utils.js';
-import { emptyState, levelOf, ACHIEVEMENTS, LEVELS } from './state.js';
+import { emptyState, levelOf, computeCityDamage, ACHIEVEMENTS, LEVELS } from './state.js';
 
 const WEB_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
@@ -52,6 +52,7 @@ export function buildStatePayload() {
     ...state,
     level: levelOf(state.totalEvents),
     levels: LEVELS,
+    damage: computeCityDamage(state, Date.now()),
     achievementCatalogue: ACHIEVEMENTS.map(a => ({ id: a.id, title: a.title })),
     now: Date.now(),
   };

@@ -29,6 +29,10 @@ export const ACHIEVEMENTS = [
   { id: 'night-owl', title: 'Night owl (a call at 2–5am)', test: s => s.nightOwl === true },
   { id: 'polyglot', title: '5 different projects', test: s => Object.keys(s.projects || {}).length >= 5 },
   { id: 'skyline', title: 'A skyline of 10 buildings', test: s => Object.keys(s.sessions).length >= 10 },
+  { id: 'skyscraper', title: 'A 100K-token skyscraper', test: s => Object.values(s.sessions).some(x => x.tokens >= 100_000) },
+  { id: 'metropolis', title: '10M game tokens', test: s => s.totalTokens >= 10_000_000 },
+  { id: 'kaiju-survivor', title: 'Survived a Godzilla attack', test: s => (s.kaijuAttacks || 0) >= 1 },
+  { id: 'kaiju-magnet', title: '3 Godzilla attacks (code more often!)', test: s => (s.kaijuAttacks || 0) >= 3 },
 ];
 
 export function emptyState() {
@@ -39,6 +43,7 @@ export function emptyState() {
     streak: 0,
     lastDay: null,
     nightOwl: false,
+    kaijuAttacks: 0,   // times Godzilla trashed the city while you were away
     projects: {},      // name -> events
     sessions: {},      // id -> { startedAt, lastTs, events, tokens, project, tools: {} }
     achievements: [],  // ids, in unlock order
@@ -67,10 +72,42 @@ export function updateStreak(state, ts) {
   return state.streak;
 }
 
+function idHash(s) {
+  let h = 0;
+  for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+}
+
+/** Days between two dayKeys (local noon to dodge DST). */
+export function daysBetween(dayA, dayB) {
+  return Math.round((new Date(dayB + 'T12:00:00') - new Date(dayA + 'T12:00:00')) / 86_400_000);
+}
+
+/**
+ * Godzilla mechanic — derived, never persisted. Skip coding for 2+ days and
+ * the kaiju moves in: one building lies broken per extra idle day. Coding
+ * again rebuilds the city instantly (lastDay becomes today → no damage).
+ */
+export function computeCityDamage(state, nowTs) {
+  if (!state.lastDay) return null;
+  const idleDays = daysBetween(state.lastDay, dayKey(nowTs));
+  if (idleDays < 2) return null;
+  const ids = Object.keys(state.sessions).sort((a, b) => idHash(a) - idHash(b));
+  return {
+    idleDays,
+    brokenIds: ids.slice(0, Math.min(ids.length, idleDays - 1)),
+  };
+}
+
 /** Apply one tool event. Mutates and returns state; pure of I/O. */
 export function applyEvent(state, { sessionId, tool, tokens = 0, project = null, ts = 0 }) {
   state.totalEvents++;
   state.totalTokens += tokens;
+  // Comeback after 2+ idle days = a Godzilla attack happened. Count it
+  // BEFORE the streak update wipes lastDay (survivor achievements feed on it).
+  if (state.lastDay && daysBetween(state.lastDay, dayKey(ts)) >= 2) {
+    state.kaijuAttacks = (state.kaijuAttacks || 0) + 1;
+  }
   updateStreak(state, ts);
 
   const hour = new Date(ts).getHours();

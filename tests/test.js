@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert';
 
 import {
   emptyState, applyEvent, updateStreak, dayKey, levelOf, ACHIEVEMENTS, MAX_SESSIONS,
+  computeCityDamage, daysBetween,
 } from '../src/state.js';
 import { shouldNotifyStop, shouldNotifyAttention, formatDuration } from '../src/notifier.js';
 import { estimateEventTokens } from '../src/utils.js';
@@ -79,6 +80,52 @@ describe('state: levels', () => {
     assert.ok(Math.abs(l.progress - 0.5) < 1e-9);
     assert.equal(levelOf(1_000_000).next, null);
     assert.equal(levelOf(1_000_000).progress, 1);
+  });
+});
+
+describe('godzilla mechanic', () => {
+  function cityAfterDays(idle) {
+    const s = emptyState();
+    applyEvent(s, { sessionId: 'a', tool: 'Read', tokens: 1, ts: NOON });
+    applyEvent(s, { sessionId: 'b', tool: 'Read', tokens: 1, ts: NOON });
+    applyEvent(s, { sessionId: 'c', tool: 'Read', tokens: 1, ts: NOON });
+    return { s, now: NOON + idle * DAY };
+  }
+
+  it('no damage while you code daily (0-1 idle days)', () => {
+    let { s, now } = cityAfterDays(0);
+    assert.equal(computeCityDamage(s, now), null);
+    ({ s, now } = cityAfterDays(1));
+    assert.equal(computeCityDamage(s, now), null);
+  });
+
+  it('one building breaks per extra idle day, capped at city size', () => {
+    let { s, now } = cityAfterDays(2);
+    assert.equal(computeCityDamage(s, now).brokenIds.length, 1);
+    ({ s, now } = cityAfterDays(4));
+    assert.equal(computeCityDamage(s, now).brokenIds.length, 3);
+    ({ s, now } = cityAfterDays(30));
+    assert.equal(computeCityDamage(s, now).brokenIds.length, 3); // only 3 buildings exist
+    assert.equal(computeCityDamage(s, now).idleDays, 30);
+  });
+
+  it('damage is deterministic (same buildings break on every poll)', () => {
+    const { s, now } = cityAfterDays(3);
+    assert.deepEqual(computeCityDamage(s, now).brokenIds, computeCityDamage(s, now).brokenIds);
+  });
+
+  it('coming back after 2+ days counts a kaiju attack and unlocks survivor', () => {
+    const { s, now } = cityAfterDays(3);
+    applyEvent(s, { sessionId: 'd', tool: 'Read', tokens: 1, ts: now });
+    assert.equal(s.kaijuAttacks, 1);
+    assert.ok(s.achievements.includes('kaiju-survivor'));
+    // city rebuilt: coding today means no derived damage
+    assert.equal(computeCityDamage(s, now), null);
+  });
+
+  it('daysBetween is DST-safe day math', () => {
+    assert.equal(daysBetween('2026-07-01', '2026-07-04'), 3);
+    assert.equal(daysBetween('2026-07-04', '2026-07-04'), 0);
   });
 });
 
