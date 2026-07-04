@@ -1,0 +1,45 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f \"${CLAUDE_PLUGIN_ROOT}/src/collector.js\" || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/src/collector.js\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f \"${CLAUDE_PLUGIN_ROOT}/src/notifier.js\" || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/src/notifier.js\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f \"${CLAUDE_PLUGIN_ROOT}/src/notifier.js\" || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/src/notifier.js\""
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f \"${CLAUDE_PLUGIN_ROOT}/src/notifier.js\" || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/src/notifier.js\""
+          }
+        ]
+      }
+    ]
+  }
+}

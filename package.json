@@ -1,0 +1,14 @@
+{
+  "name": "cco-arcade",
+  "version": "0.1.0",
+  "description": "The waiting game for Claude Code: live session dashboard + idle 'Token City' fed by real agent activity, plus desktop/phone pings when Claude finishes or needs you",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "node --test tests/test.js",
+    "start": "node src/server.js"
+  },
+  "files": ["src/", "web/", "skills/", "hooks/", ".claude-plugin/"],
+  "keywords": ["claude-code", "plugin", "idle-game", "dashboard", "notifications"],
+  "license": "MIT"
+}

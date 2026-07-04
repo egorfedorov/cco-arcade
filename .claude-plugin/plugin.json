@@ -1,0 +1,18 @@
+{
+  "name": "cco-arcade",
+  "version": "0.1.0",
+  "description": "The waiting game for Claude Code: live session dashboard + idle 'Token City' fed by your real agent activity, plus desktop/phone pings when Claude finishes or needs you",
+  "author": {
+    "name": "Egor Fedorov"
+  },
+  "repository": "https://github.com/egorfedorov/cco-arcade",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "game",
+    "idle-game",
+    "dashboard",
+    "notifications",
+    "vibe-coding"
+  ]
+}

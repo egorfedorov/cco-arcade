@@ -1,0 +1,12 @@
+{
+  "name": "cco-arcade",
+  "owner": { "name": "Egor Fedorov" },
+  "plugins": [
+    {
+      "name": "cco-arcade",
+      "description": "The waiting game for Claude Code: live session dashboard + idle 'Token City' fed by your real agent activity, plus desktop/phone pings when Claude finishes or needs you",
+      "version": "0.1.0",
+      "source": { "source": "github", "repo": "egorfedorov/cco-arcade" }
+    }
+  ]
+}
