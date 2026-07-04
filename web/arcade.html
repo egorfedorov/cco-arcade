@@ -374,8 +374,11 @@ function draw(t) {
     if (zilla.x < 60) zilla.dir = 1;
     const bob = Math.abs(Math.sin(t / 250)) * 6;
     ctx.save();
+    // fillStyle alpha bleeds into emoji glyphs on Chrome — force opaque.
+    ctx.globalAlpha = 1; ctx.fillStyle = '#fff';
     ctx.font = '44px serif'; ctx.textAlign = 'center';
-    if (zilla.dir < 0) { ctx.translate(zilla.x, 0); ctx.scale(-1, 1); ctx.translate(-zilla.x, 0); }
+    // The T-Rex emoji natively faces LEFT: mirror it when walking right.
+    if (zilla.dir > 0) { ctx.translate(zilla.x, 0); ctx.scale(-1, 1); ctx.translate(-zilla.x, 0); }
     ctx.fillText('🦖', zilla.x, ground - 4 - bob);
     ctx.restore();
     if (bob < 0.5 && Math.random() < 0.3) { // stomp dust
@@ -397,8 +400,11 @@ function draw(t) {
   }
   if (ufo) {
     ufo.x += 1.4;
+    ctx.save();
+    ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; // opaque emoji (see Godzilla note)
     ctx.font = '22px serif'; ctx.textAlign = 'center';
     ctx.fillText('🛸', ufo.x, ufo.y + Math.sin(t / 350) * 4);
+    ctx.restore();
     if (ufo.x > W + 30) ufo = null;
   }
 
