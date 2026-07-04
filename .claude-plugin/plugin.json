@@ -1,6 +1,6 @@
 {
   "name": "cco-arcade",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The waiting game for Claude Code: live session dashboard + idle 'Token City' fed by your real agent activity, plus desktop/phone pings when Claude finishes or needs you",
   "author": {
     "name": "Egor Fedorov"

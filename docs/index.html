@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCO Arcade — the waiting game for Claude Code</title>
+<meta name="description" content="Live session dashboard + idle Token City fed by your real Claude Code activity. Godzilla wrecks it if you stop coding. Desktop & phone pings when Claude finishes or needs you.">
+<style>
+  :root {
+    --bg:#0b0e1a; --panel:#121629; --panel2:#0e1222; --ink:#e8ecff; --dim:#8b93b8;
+    --line:#232948; --neon:#7c5cff; --neon2:#29d9c2; --gold:#ffcc4d; --hot:#ff5c87;
+  }
+  * { box-sizing:border-box; margin:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--ink); font:16px/1.65 "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+  a { color:var(--neon2); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .wrap { max-width:980px; margin:0 auto; padding:0 24px; }
+
+  header { padding:90px 0 40px; text-align:center;
+    background:radial-gradient(ellipse 70% 60% at 50% -10%, #1d2450 0%, var(--bg) 70%); }
+  .logo { font-size:52px; letter-spacing:6px; color:var(--neon2); font-weight:700;
+    text-shadow:0 0 30px #29d9c255; }
+  .logo span { color:var(--neon); text-shadow:0 0 30px #7c5cff66; }
+  .tag { margin-top:14px; font-size:20px; color:var(--ink); }
+  .sub { margin-top:8px; color:var(--dim); font-size:15px; }
+  .cta { margin-top:34px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:13px 26px; border-radius:12px; font-size:15px; font-weight:700; }
+  .btn.main { background:linear-gradient(90deg,var(--neon),var(--neon2)); color:#0b0e1a; box-shadow:0 0 30px #7c5cff44; }
+  .btn.alt { border:1px solid var(--line); color:var(--ink); background:var(--panel); }
+  .btn:hover { text-decoration:none; filter:brightness(1.1); }
+
+  .shot { display:block; width:100%; border-radius:14px; border:1px solid var(--line);
+    box-shadow:0 20px 60px #00000088, 0 0 40px #7c5cff22; }
+  .heroimg { margin:50px auto 0; max-width:980px; padding:0 24px; }
+
+  section { padding:70px 0 10px; }
+  h2 { font-size:24px; color:var(--gold); letter-spacing:1px; margin-bottom:8px; }
+  .lead { color:var(--dim); margin-bottom:30px; max-width:720px; }
+
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:26px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .card .ico { font-size:30px; }
+  .card h3 { margin:10px 0 6px; font-size:16px; color:var(--ink); }
+  .card p { font-size:14px; color:var(--dim); }
+
+  .install { background:var(--panel2); border:1px solid var(--line); border-radius:14px;
+    padding:22px; margin-top:24px; overflow-x:auto; }
+  .install code { display:block; font-size:15px; color:var(--neon2); white-space:pre; }
+  .install .c { color:var(--dim); }
+
+  .zilla { display:grid; grid-template-columns:1fr; gap:26px; align-items:center; }
+  @media(min-width:860px){ .zilla { grid-template-columns:1.4fr 1fr; } }
+  .zilla p { color:var(--dim); font-size:15px; margin-top:12px; }
+  .zilla b { color:var(--hot); }
+
+  .badges { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .badge { font-size:13px; padding:5px 12px; border-radius:20px; border:1px solid #ffcc4d55;
+    color:var(--gold); background:var(--panel); }
+
+  footer { margin-top:80px; padding:34px 0 50px; border-top:1px solid var(--line);
+    text-align:center; color:var(--dim); font-size:13px; }
+  footer .links { margin-bottom:10px; }
+  footer .links a { margin:0 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo">CCO <span>ARCADE</span></div>
+    <div class="tag">The waiting game for Claude Code</div>
+    <div class="sub">You don't play it — your Claude does. You just watch the city grow.</div>
+    <div class="cta">
+      <a class="btn main" href="#install">Install</a>
+      <a class="btn alt" href="https://github.com/egorfedorov/cco-arcade">GitHub ↗</a>
+    </div>
+  </div>
+  <div class="heroimg"><img class="shot" src="hero.png" alt="Token City — a skyline built by real Claude Code sessions"/></div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>// Why</h2>
+    <p class="lead">You gave Claude a task. Now what — stare at a spinner for eight
+    minutes? Arcade turns the dead time between prompts into something worth
+    keeping on the second monitor.</p>
+    <div class="cards">
+      <div class="card"><div class="ico">📺</div><h3>Live feed</h3>
+        <p>Every tool call, every file, tokens ticking — watch Claude work in real time, like a stream.</p></div>
+      <div class="card"><div class="ico">🏙</div><h3>Token City</h3>
+        <p>Sessions become buildings. Tool calls light the windows. 200K-token megatowers get a blinking beacon. Hover for stats.</p></div>
+      <div class="card"><div class="ico">🔔</div><h3>Smart pings</h3>
+        <p>Desktop + phone push when Claude finishes a long turn or waits for permission. Long turns only. Never spams.</p></div>
+      <div class="card"><div class="ico">🏆</div><h3>Progress that's yours</h3>
+        <p>7 levels, 14 achievements, day-streaks — all fed by real usage. Night-owl badge for coding at 3am included.</p></div>
+    </div>
+    <div class="badges">
+      <span class="badge">★ First tool call</span><span class="badge">★ Marathon session</span>
+      <span class="badge">★ 7-day streak</span><span class="badge">★ Night owl</span>
+      <span class="badge">★ 100K-token skyscraper</span><span class="badge">★ Survived a Godzilla attack</span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap zilla">
+    <div><img class="shot" src="godzilla.png" alt="Godzilla wrecking the city after 4 idle days"/></div>
+    <div>
+      <h2>// 🦖 Don't stop coding</h2>
+      <p>Skip coding for two days and <b>Godzilla moves in</b> — one building
+      ruined per extra idle day, smoke and all.</p>
+      <p>Come back and give Claude a task: the city rebuilds instantly, and you
+      earn the <b>Survived a Godzilla attack</b> badge.</p>
+      <p>You can also click Godzilla to scare it away. Temporarily.</p>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>// Install</h2>
+    <p class="lead">Zero dependencies. Localhost only. No telemetry. All data stays in <code>~/.cco-arcade/</code>.</p>
+    <div class="install"><code><span class="c"># in your terminal</span>
+claude plugin marketplace add egorfedorov/cco-arcade
+claude plugin install cco-arcade@cco-arcade
+
+<span class="c"># restart Claude Code, then</span>
+/arcade          <span class="c"># open the city at localhost:4747</span>
+/arcade-notify   <span class="c"># set up desktop & phone pings</span></code></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="https://github.com/egorfedorov/cco-arcade">GitHub</a>
+      <a href="https://github.com/egorfedorov/cco-arcade/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://github.com/egorfedorov/cco-arcade/releases">Releases</a>
+      <a href="https://github.com/egorfedorov/claude-context-optimizer">claude-context-optimizer</a>
+    </div>
+    Your Claude plays it for you: every tool call builds the city. · MIT
+  </div>
+</footer>
+
+</body>
+</html>

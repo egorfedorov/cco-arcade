@@ -294,7 +294,9 @@ function draw(t) {
     const newestId = sessions.reduce((m, s) => s[1].lastTs > m[1].lastTs ? s : m, sessions[0])[0];
 
     for (const [id, s] of sessions) {
-      const fullH = Math.min(ground - 70, 24 + Math.log2(1 + s.tokens / 1000) * 26);
+      // Slow growth curve: a skyscraper should feel EARNED. ~50px at 10K
+      // tokens, ~115px at 100K, ~185px at 1M (was ~2x faster before).
+      const fullH = Math.min(ground - 70, 18 + Math.log2(1 + s.tokens / 5000) * 22);
       const isBroken = broken.has(id);
       const hgt = isBroken ? fullH * 0.55 : fullH;   // Godzilla took the top off
       const hue = hueOf(s.project);
